@@ -21,7 +21,6 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-# Tampilan global agar seluruh halaman konsisten.
 st.markdown(
     """
     <style>
@@ -46,7 +45,6 @@ if not st.session_state.get("logged_in", False):
     login_page()
     st.stop()
 
-
 def sidebar():
     """Navigasi utama dan informasi akun."""
     with st.sidebar:
@@ -54,11 +52,7 @@ def sidebar():
         st.caption("Cari musik, susun playlist, lalu dengarkan.")
         st.divider()
 
-        halaman = st.radio(
-            "Navigasi",
-            [HALAMAN_TEMUKAN, HALAMAN_ANALISIS],
-            label_visibility="collapsed",
-        )
+        halaman = st.radio("Navigasi",[HALAMAN_TEMUKAN, HALAMAN_ANALISIS], label_visibility="collapsed",)
 
         st.divider()
         st.caption(f"Akun: **{st.session_state.get('username', '')}**")

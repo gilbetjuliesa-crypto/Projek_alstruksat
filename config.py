@@ -16,8 +16,6 @@ KEGIATAN = (
     "Suasana & Mood",
 )
 
-# Tuple pasangan (key, value) menggantikan dictionary konfigurasi awal.
-# Nilai list playlist tetap dibuat baru saat inisialisasi agar tidak berbagi referensi.
 DEFAULT_STATE = (
     ("playlist", []),
     ("nama_playlist", ""),
@@ -29,9 +27,6 @@ DEFAULT_STATE = (
     ("ai_aktif", False),
 )
 
-# =========================================================
-# Pengelolaan Session State (data bertahan saat Streamlit rerun).
-# =========================================================
 def init_state():
     """Isi state awal. deepcopy mencegah list default dipakai bersama."""
     for key, value in DEFAULT_STATE:
