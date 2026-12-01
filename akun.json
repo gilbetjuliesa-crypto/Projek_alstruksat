@@ -6,5 +6,9 @@
   "zenitsu": {
     "nama": "zenitsu",
     "sandi": "scrypt$801b1e8d87134d6df685e8701711eba1$1302f488fc755ae4f7c612c24f8e9027758a7224617e30ad94bfb646ca497d58"
+  },
+  "zonox": {
+    "nama": "ZONOX",
+    "sandi": "scrypt$564969134ca7b2121db9fb4b43471750$726e7152f8e621f14fffd42df77fd290935f88370ae3bd2a8047c3706ecc26fd"
   }
 }
