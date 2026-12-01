@@ -28,7 +28,6 @@ DEFAULT_STATE = (
 )
 
 def init_state():
-    """Isi state awal. deepcopy mencegah list default dipakai bersama."""
     for key, value in DEFAULT_STATE:
         if key not in st.session_state:
             st.session_state[key] = deepcopy(value)
