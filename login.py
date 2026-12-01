@@ -15,10 +15,10 @@ from config import kosongkan_playlist
 FILE_AKUN = Path(__file__).with_name("akun.json")
 POLA_USERNAME = re.compile(r"^[A-Za-z0-9._]{3,20}$")
 MIN_PASSWORD = 8
-MAKS_GAGAL = 5   
-JEDA_KUNCI = 60  
+MAKS_GAGAL = 5
+JEDA_KUNCI = 60
 _KUNCI = threading.Lock()
-_GAGAL = {}  
+_GAGAL = {}
 
 def _scrypt(password, salt):
     return hashlib.scrypt(password.encode("utf-8"), salt=salt, n=2**14, r=8, p=1, dklen=32)
@@ -28,7 +28,6 @@ def _hash_baru(password):
     return f"scrypt${salt.hex()}${_scrypt(password, salt).hex()}"
 
 def _cocok(akun, password):
-    """Cek password terhadap catatan akun (mendukung scrypt dan SHA-256 lama)."""
     try:
         skema, *bagian = akun["sandi"].split("$")
         if skema == "scrypt":
@@ -55,10 +54,6 @@ def load_users():
     return data if isinstance(data, dict) else {}
 
 def _perbarui(ubah):
-    """Baca-ubah-tulis akun.json secara atomik.
-
-    `ubah(users)` mengubah dict akun dan mengembalikan pesan error (atau None).
-    """
     with _KUNCI:
         users = load_users()
         if error := ubah(users):
@@ -74,7 +69,6 @@ def _set_sandi(key, sandi):
         if key not in users:
             return "Akun tidak ditemukan."
         users[key]["sandi"] = sandi
-
     return _perbarui(ubah)
 
 def validasi_password(password, username=""):
@@ -92,7 +86,7 @@ def _sisa_kunci(key):
 
 def _catat_gagal(key):
     with _KUNCI:
-        if len(_GAGAL) > 1000:  
+        if len(_GAGAL) > 1000:
             _GAGAL.clear()
         jumlah = _GAGAL.get(key, (0, 0))[0] + 1
         _GAGAL[key] = (0, time.time() + JEDA_KUNCI) if jumlah >= MAKS_GAGAL else (jumlah, 0)
@@ -101,15 +95,13 @@ def masuk(username, password):
     key = username.strip().lower()
     if sisa := _sisa_kunci(key):
         return f"Terlalu banyak percobaan gagal. Coba lagi dalam {sisa} detik."
-
     akun = load_users().get(key)
     if akun is None:
-        _hash_baru(password) 
+        _hash_baru(password)
     if akun is None or not _cocok(akun, password):
         _catat_gagal(key)
         return "Username atau password salah."
-
-    if akun["sandi"].startswith("sha256$"): 
+    if akun["sandi"].startswith("sha256$"):
         _set_sandi(key, _hash_baru(password))
     with _KUNCI:
         _GAGAL.pop(key, None)
@@ -124,14 +116,11 @@ def daftar(username, password, ulang):
         return "Konfirmasi password tidak sama."
     if error := validasi_password(password, username):
         return error
-
     key, sandi = username.lower(), _hash_baru(password)
-
     def tambah(users):
         if key in users:
             return "Username sudah digunakan."
         users[key] = {"nama": username, "sandi": sandi}
-
     return _perbarui(tambah)
 
 def ganti_password(lama, baru, ulang):
@@ -148,17 +137,14 @@ def ganti_password(lama, baru, ulang):
 def logout():
     st.session_state.pop("logged_in", None)
     st.session_state.pop("username", None)
-    kosongkan_playlist()  # data playlist tidak terbawa ke pengguna berikutnya
+    kosongkan_playlist()
 
 def login_page():
     st.title("Selamat Datang di Music PlaylistPas")
-
     if st.session_state.pop("daftar_berhasil", False):
         st.session_state.update(mode_auth="Login", pesan_login="Akun berhasil dibuat. Silakan login.")
     st.session_state.setdefault("mode_auth", "Login")
-
-    mode = st.segmented_control("Mode", ["Login", "Register"], key="mode_auth",
-                                label_visibility="collapsed") or "Login"
+    mode = st.segmented_control("Mode", ["Login", "Register"], key="mode_auth", label_visibility="collapsed") or "Login"
 
     if mode == "Login":
         st.title("🔐 Login Akun")
@@ -181,8 +167,7 @@ def login_page():
             username_baru = st.text_input("Username")
             password_baru = st.text_input("Password", type="password")
             ulang = st.text_input("Ulangi Password", type="password")
-            st.caption(f"Username 3-20 karakter (huruf, angka, . atau _). "
-                       f"Password minimal {MIN_PASSWORD} karakter, ada huruf dan angka.")
+            st.caption(f"Username 3-20 karakter (huruf, angka, . atau _). Password minimal {MIN_PASSWORD} karakter, ada huruf dan angka.")
             kirim = st.form_submit_button("Register", use_container_width=True)
         if kirim:
             if error := daftar(username_baru, password_baru, ulang):
@@ -191,9 +176,7 @@ def login_page():
                 st.session_state.daftar_berhasil = True
                 st.rerun()
 
-
 def ganti_password_form():
-    """Tampilkan form ganti password (dipanggil dari sidebar)."""
     with st.expander("🔑 Ganti password"):
         with st.form("form_ganti_password", clear_on_submit=True):
             lama = st.text_input("Password lama", type="password")
