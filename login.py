@@ -33,7 +33,7 @@ def _cocok(akun, password):
         if skema == "scrypt":
             hitung = _scrypt(password, bytes.fromhex(bagian[0])).hex()
             return hmac.compare_digest(hitung, bagian[1])
-        if skema == "sha256": 
+        if skema == "sha256":  
             hitung = hashlib.sha256(f"{akun['nama']}:{password}".encode("utf-8")).hexdigest()
             return hmac.compare_digest(hitung, bagian[0])
     except (KeyError, IndexError, ValueError, TypeError):
