@@ -33,7 +33,7 @@ def _cocok(akun, password):
         if skema == "scrypt":
             hitung = _scrypt(password, bytes.fromhex(bagian[0])).hex()
             return hmac.compare_digest(hitung, bagian[1])
-        if skema == "sha256":  # format lama: sha256("username:password")
+        if skema == "sha256": 
             hitung = hashlib.sha256(f"{akun['nama']}:{password}".encode("utf-8")).hexdigest()
             return hmac.compare_digest(hitung, bagian[0])
     except (KeyError, IndexError, ValueError, TypeError):
@@ -45,7 +45,7 @@ def load_users():
         data = json.loads(FILE_AKUN.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return {}
-    if isinstance(data, list):  # format lama: [[username, sha256hex], ...]
+    if isinstance(data, list):  
         users = {}
         for item in data:
             if isinstance(item, list) and len(item) == 2:
