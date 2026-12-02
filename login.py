@@ -93,7 +93,8 @@ def _catat_gagal(key):
 
 def masuk(username, password):
     key = username.strip().lower()
-    if sisa := _sisa_kunci(key):
+    sisa = _sisa_kunci(key)
+    if sisa:
         return f"Terlalu banyak percobaan gagal. Coba lagi dalam {sisa} detik."
     akun = load_users().get(key)
     if akun is None:
