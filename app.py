@@ -13,12 +13,7 @@ from config import (
 from halaman import analisis, temukan
 from login import ganti_password_form, login_page, logout
 
-st.set_page_config(
-    page_title=NAMA_APLIKASI,
-    page_icon="🎧",
-    layout="wide",
-    initial_sidebar_state="expanded",
-)
+st.set_page_config(page_title=NAMA_APLIKASI,page_icon="🎧",layout="wide",initial_sidebar_state="expanded",)
 
 st.markdown(
     """

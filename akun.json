@@ -10,5 +10,9 @@
   "zonox": {
     "nama": "ZONOX",
     "sandi": "scrypt$564969134ca7b2121db9fb4b43471750$726e7152f8e621f14fffd42df77fd290935f88370ae3bd2a8047c3706ecc26fd"
+  },
+  "gabriel": {
+    "nama": "gabriel",
+    "sandi": "scrypt$06f890fef48aa5e883bb9ded87e5c7c0$68f05e33c0d78ece4731bb6cd8004e1aede554bd971b1fe766275ef1753724df"
   }
 }

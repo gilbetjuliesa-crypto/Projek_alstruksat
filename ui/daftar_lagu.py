@@ -1,8 +1,5 @@
-"""Daftar lagu dengan kontrol yang cukup lebar untuk semua tombol."""
 import streamlit as st
-
 from playlist import format_durasi
-
 
 def _geser(playlist, indeks, arah):
     tujuan = indeks + arah
@@ -20,11 +17,7 @@ def tampilkan_lagu(playlist):
 
     for indeks, lagu in enumerate(playlist):
         with st.container(border=True):
-            nomor, gambar, info, durasi, aksi = st.columns(
-                [0.45, 0.75, 4.8, 0.85, 2.8],
-                vertical_alignment="center",
-                gap="small",
-            )
+            nomor, gambar, info, durasi, aksi = st.columns([0.45, 0.75, 4.8, 0.85, 2.8],vertical_alignment="center",gap="small",)
 
             nomor.markdown(f"**{indeks + 1:02d}**")
 
@@ -53,22 +46,10 @@ def tampilkan_lagu(playlist):
             with aksi:
                 naik, turun, hapus = st.columns(3, gap="small")
 
-                if naik.button(
-                    "↑ Naik",
-                    key=f"naik_{indeks}",
-                    help="Pindahkan lagu ke atas",
-                    disabled=indeks == 0,
-                    use_container_width=True,
-                ):
+                if naik.button("↑ Naik",key=f"naik_{indeks}",help="Pindahkan lagu ke atas",disabled=indeks == 0,use_container_width=True,):
                     _geser(playlist, indeks, -1)
 
-                if turun.button(
-                    "↓ Turun",
-                    key=f"turun_{indeks}",
-                    help="Pindahkan lagu ke bawah",
-                    disabled=indeks == len(playlist) - 1,
-                    use_container_width=True,
-                ):
+                if turun.button("↓ Turun",key=f"turun_{indeks}",help="Pindahkan lagu ke bawah",disabled=indeks == len(playlist) - 1,use_container_width=True,):
                     _geser(playlist, indeks, 1)
 
                 if hapus.button("✕ Hapus",key=f"hapus_{indeks}",help="Hapus lagu dari playlist",use_container_width=True,):
