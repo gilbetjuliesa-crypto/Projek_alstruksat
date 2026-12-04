@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: transparent;
+      color: #fff;
+      font-family: Arial, sans-serif;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 14px;
+      border-radius: 16px;
+      background: #181818;
+    }
+    .video {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      margin: 0 auto;
+      border-radius: 12px;
+      background: #000;
+    }
+    #yt-player, #yt-player iframe {
+      position: absolute;
+      inset: 0;
+      width: 100% !important;
+      height: 100% !important;
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .btn {
+      flex: 0 0 auto;
+      min-width: 38px;
+      padding: 8px;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: #fff;
+      font-size: 21px;
+      cursor: pointer;
+    }
+    .btn:hover { background: #333; }
+    .play {
+      width: 46px;
+      height: 46px;
+      flex: 0 0 46px;
+      border: 0;
+      border-radius: 50%;
+      background: #1ed760;
+      color: #111;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .info { flex: 1; min-width: 0; }
+    .title {
+      overflow: hidden;
+      color: #fff;
+      font-size: 14px;
+      font-weight: bold;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .timeline {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      color: #bbb;
+      font-size: 11px;
+    }
+    input[type="range"] { min-width: 0; flex: 1; accent-color: #1ed760; }
+    .foot { margin-top: 10px; color: #aaa; font-size: 11px; text-align: center; }
+    @media (max-width: 520px) {
+      .wrap { padding: 9px; border-radius: 12px; }
+      .controls { gap: 5px; }
+      .btn { min-width: 31px; padding: 5px; font-size: 18px; }
+      .play { width: 40px; height: 40px; flex-basis: 40px; }
+      .title { font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="video"><div id="yt-player"></div></div>
+    <div class="controls">
+      <button class="btn" id="prev" aria-label="Lagu sebelumnya" title="Sebelumnya">⏮</button>
+      <button class="play" id="toggle" aria-label="Putar atau jeda">▶</button>
+      <button class="btn" id="next" aria-label="Lagu berikutnya" title="Berikutnya">⏭</button>
+      <div class="info">
+        <div class="title" id="title">Menyiapkan pemutar...</div>
+        <div class="timeline">
+          <span id="now">0:00</span>
+          <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Posisi lagu">
+          <span id="duration">0:00</span>
+        </div>
+      </div>
+    </div>
+    <div class="foot" id="message">Riwayat dicatat setelah lagu diputar minimal 30 detik.</div>
+  </div>
+
+  <script>
+    const sendValue = value => parent.postMessage({
+      isStreamlitMessage: true,
+      type: "streamlit:setComponentValue",
+      value,
+      dataType: "json"
+    }, "*");
+
+    let tracks = [];
+    let index = 0;
+    let player = null;
+    let ready = false;
+    let dragging = false;
+    let reported = false;
+    let watched = 0;
+    let lastState = -1;
+    let componentKey = "";
+
+    const el = id => document.getElementById(id);
+    const formatTime = seconds => {
+      const value = Math.max(0, Math.floor(Number(seconds) || 0));
+      return Math.floor(value / 60) + ":" + String(value % 60).padStart(2, "0");
+    };
+
+    function kirimRiwayat(selesai) {
+      const lagu = tracks[index];
+      if (!lagu) return;
+      sendValue({
+        event_id: Date.now() + "-" + Math.random(),
+        id: lagu.id,
+        title: lagu.title,
+        artist: lagu.artist,
+        genre: lagu.genre,
+        watched_seconds: Math.floor(watched),
+        completed: Boolean(selesai)
+      });
+    }
+
+    function muatLagu(indeks, autoplay = true) {
+      if (!ready || !tracks.length) return;
+      index = Math.max(0, Math.min(indeks, tracks.length - 1));
+      watched = 0;
+      reported = false;
+      el("title").textContent = tracks[index].title || "Tanpa judul";
+      el("message").textContent = "Putar lagu untuk mulai mencatat riwayat.";
+      el("seek").value = 0;
+      el("now").textContent = "0:00";
+      el("duration").textContent = "0:00";
+      player.loadVideoById({ videoId: tracks[index].id });
+      if (!autoplay) player.pauseVideo();
+    }
+
+    function onYouTubeIframeAPIReady() {
+      player = new YT.Player("yt-player", {
+        width: "100%",
+        height: "100%",
+        videoId: tracks[index]?.id,
+        playerVars: { autoplay: 0, controls: 0, rel: 0, playsinline: 1 },
+        events: {
+          onReady: () => {
+            ready = true;
+            if (tracks.length) muatLagu(index, false);
+            setInterval(perbaruiWaktu, 1000);
+          },
+          onStateChange: event => {
+            lastState = event.data;
+            el("toggle").textContent = event.data === YT.PlayerState.PLAYING ? "Ⅱ" : "▶";
+
+            if (event.data === YT.PlayerState.PLAYING) {
+              el("message").textContent = "Sedang diputar · riwayat mulai dihitung.";
+            }
+
+            if (event.data === YT.PlayerState.ENDED) {
+              if (!reported && watched >= 30) {
+                kirimRiwayat(true);
+                reported = true;
+              }
+              if (index < tracks.length - 1) {
+                muatLagu(index + 1, true);
+              } else {
+                el("message").textContent = "Playlist selesai.";
+              }
+            }
+          },
+          onError: () => {
+            el("message").textContent = "Video tidak dapat diputar. Mencoba lagu berikutnya...";
+            setTimeout(() => {
+              if (index < tracks.length - 1) muatLagu(index + 1, true);
+              else el("message").textContent = "Tidak ada video lain dalam playlist.";
+            }, 700);
+          }
+        }
+      });
+    }
+
+    function perbaruiWaktu() {
+      if (!ready || !player) return;
+      const durasi = player.getDuration() || 0;
+      const posisi = player.getCurrentTime() || 0;
+      el("now").textContent = formatTime(posisi);
+      el("duration").textContent = formatTime(durasi);
+
+      if (!dragging) {
+        el("seek").value = durasi ? Math.round(posisi / durasi * 1000) : 0;
+      }
+
+      if (lastState === YT.PlayerState.PLAYING) {
+        watched += 1;
+        if (watched >= 30 && !reported) {
+          kirimRiwayat(false);
+          reported = true;
+          el("message").textContent = "Riwayat lagu berhasil dicatat.";
+        }
+      }
+    }
+
+    el("toggle").onclick = () => {
+      if (!ready) return;
+      if (player.getPlayerState() === YT.PlayerState.PLAYING) player.pauseVideo();
+      else player.playVideo();
+    };
+    el("prev").onclick = () => muatLagu(index - 1, true);
+    el("next").onclick = () => muatLagu(index + 1, true);
+    el("seek").onpointerdown = () => { dragging = true; };
+    el("seek").oninput = () => {
+      const durasi = player?.getDuration?.() || 0;
+      el("now").textContent = formatTime(durasi * Number(el("seek").value) / 1000);
+    };
+    el("seek").onchange = () => {
+      const durasi = player?.getDuration?.() || 0;
+      if (durasi) player.seekTo(durasi * Number(el("seek").value) / 1000, true);
+      dragging = false;
+    };
+
+    window.addEventListener("message", event => {
+      if (event.data?.type !== "streamlit:render") return;
+      const args = event.data.args || {};
+      const keyBaru = JSON.stringify([args.tracks, args.start_index]);
+      if (keyBaru === componentKey) return;
+
+      componentKey = keyBaru;
+      tracks = args.tracks || [];
+      index = Math.max(0, Math.min(Number(args.start_index) || 0, tracks.length - 1));
+      if (ready && tracks.length) muatLagu(index, false);
+    });
+
+    parent.postMessage({
+      isStreamlitMessage: true,
+      type: "streamlit:componentReady",
+      apiVersion: 1
+    }, "*");
+    parent.postMessage({
+      isStreamlitMessage: true,
+      type: "streamlit:setFrameHeight",
+      height: 560
+    }, "*");
+
+    const script = document.createElement("script");
+    script.src = "https://www.youtube.com/iframe_api";
+    document.head.appendChild(script);
+  </script>
+</body>
+</html>
