@@ -1,0 +1,51 @@
+{
+  "tanjiro": [
+    {
+      "id": "oIYWenB637c",
+      "judul": "Pamungkas - To The Bone (Official Music Video)",
+      "artis": "Pamungkas",
+      "genre": "Semua genre",
+      "detik_didengarkan": 30,
+      "selesai": false,
+      "waktu": "2026-11-25T19:50:40+00:00"
+    },
+    {
+      "id": "HyhLsy6b0XI",
+      "judul": "Nadin Amizah - Bertaut (Official Music Video)",
+      "artis": "Nadin Amizah",
+      "genre": "Semua genre",
+      "detik_didengarkan": 30,
+      "selesai": false,
+      "waktu": "2026-11-25T19:56:34+00:00"
+    },
+    {
+      "id": "jia3fhBQ8qI",
+      "judul": "nadhif basalamah - penjaga hati (Official Music Video)",
+      "artis": "nadhif basalamah",
+      "genre": "Semua genre",
+      "detik_didengarkan": 30,
+      "selesai": false,
+      "waktu": "2026-11-25T19:57:04+00:00"
+    }
+  ],
+  "ucok": [
+    {
+      "id": "oIYWenB637c",
+      "judul": "Pamungkas - To The Bone (Official Music Video)",
+      "artis": "Pamungkas",
+      "genre": "Semua genre",
+      "detik_didengarkan": 30,
+      "selesai": false,
+      "waktu": "2026-11-26T07:57:28+00:00"
+    },
+    {
+      "id": "HyhLsy6b0XI",
+      "judul": "Nadin Amizah - Bertaut (Official Music Video)",
+      "artis": "Nadin Amizah",
+      "genre": "Semua genre",
+      "detik_didengarkan": 30,
+      "selesai": false,
+      "waktu": "2026-11-26T08:02:58+00:00"
+    }
+  ]
+}
