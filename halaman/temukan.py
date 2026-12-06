@@ -1,6 +1,8 @@
 import streamlit as st
 
 from config import KEGIATAN, kosongkan_playlist, simpan_playlist
+from ui.daftar_lagu import tampilkan_lagu
+from ui.player import tampilkan_player
 from playlist import tampilkan_ringkasan, GagalSusun, susun_playlist
 from services.youtube_api import DAFTAR_GENRE, NAMA_NEGARA
 

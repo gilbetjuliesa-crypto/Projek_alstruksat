@@ -4,6 +4,7 @@ import unicodedata
 from collections import deque
 from dataclasses import dataclass
 from services.youtube_api import cari_lagu_youtube
+from services.gemini_api import (nilai_kandidat_ai, nama_playlist_default,)
 
 def _normalisasi(teks):
     teks = unicodedata.normalize("NFKD", str(teks or ""))

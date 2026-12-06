@@ -316,3 +316,244 @@ def kirim_ke_gemini(prompt, api_key):
                 f"Model cadangan ({MODEL_CADANGAN}): "
                 f"{error_cadangan}"
             ) from error_cadangan
+
+def validasi_penilaian(hasil,id_batch,):
+    if not isinstance(hasil, dict):
+        raise ValueError("Format hasil Gemini tidak valid.")
+
+    penilaian = hasil.get("penilaian")
+
+    if not isinstance(penilaian, list):
+        raise ValueError("Data penilaian Gemini tidak ditemukan.")
+
+    id_valid = set(id_batch)
+    hasil_valid = {}
+
+    for item in penilaian:
+        if not isinstance(item, dict):
+            continue
+
+        video_id = str(item.get("id", "")).strip()
+
+        if video_id not in id_valid:
+            continue
+
+        if video_id in hasil_valid:
+            continue
+
+        try:
+            skor = float(item.get("skor", 0))
+
+        except (ValueError, TypeError):
+            continue
+
+        if not 0 <= skor <= 10:
+            continue
+
+        hasil_valid[video_id] = {
+            "skor": round(skor, 2),
+            "alasan": str(
+                item.get("alasan", "")
+            )[:200],
+        }
+
+    return hasil_valid
+
+def nilai_batch(batch,negara,genre,kata_kunci,kegiatan,target_menit,api_key,profil_riwayat=None,):
+    id_batch = [
+        str(lagu.get("id", ""))
+        for lagu in batch
+        if lagu.get("id")
+    ]
+
+    hasil = kirim_ke_gemini(
+        buat_prompt(
+            kandidat=batch,
+            negara=negara,
+            genre=genre,
+            kata_kunci=kata_kunci,
+            kegiatan=kegiatan,
+            target_menit=target_menit,
+            profil_riwayat=profil_riwayat,
+        ),
+        api_key,
+    )
+
+    penilaian = validasi_penilaian(hasil,id_batch,)
+    id_hilang = [
+        video_id
+        for video_id in id_batch
+        if video_id not in penilaian
+    ]
+
+    for _ in range(MAKS_PERBAIKAN_PENILAIAN):
+
+        if not id_hilang:
+            break
+
+        kandidat_hilang = [
+            lagu
+            for lagu in batch
+            if str(lagu.get("id", "")) in id_hilang
+        ]
+
+        hasil_perbaikan = kirim_ke_gemini(
+            buat_prompt(
+                kandidat=kandidat_hilang,
+                negara=negara,
+                genre=genre,
+                kata_kunci=kata_kunci,
+                kegiatan=kegiatan,
+                target_menit=target_menit,
+                id_yang_hilang=id_hilang,
+                profil_riwayat=profil_riwayat,
+            ),
+            api_key,
+        )
+
+        penilaian_baru = validasi_penilaian(hasil_perbaikan,id_hilang,)
+        penilaian.update(penilaian_baru)
+
+        id_hilang = [
+            video_id
+            for video_id in id_batch
+            if video_id not in penilaian
+        ]
+
+    return penilaian, hasil
+
+def nilai_kandidat_ai(
+    kandidat,
+    negara,
+    genre,
+    kata_kunci,
+    kegiatan,
+    target_menit,
+    profil_riwayat=None,
+):
+    if not kandidat:
+        return [], None, None, ("Tidak ada kandidat lagu.")
+
+    api_key = ambil_api_key()
+
+    if not api_key:
+        return [], None, None, (
+            "GEMINI_API_KEY belum diatur. "
+            "Gemini diperlukan untuk menilai kandidat lagu."
+        )
+
+    try:
+        kandidat = kandidat[:BATAS_KANDIDAT]
+        data_asli = {}
+
+        for lagu in kandidat:
+
+            video_id = str(lagu.get("id", "")).strip()
+
+            if not video_id:
+                continue
+
+            data_asli[video_id] = lagu
+
+        if not data_asli:
+            return [], None, None, ("Kandidat YouTube tidak memiliki ID video valid.")
+
+        kandidat = list(
+            data_asli.values()
+        )
+
+        kelompok = tuple(
+            kandidat[i:i + UKURAN_BATCH]
+            for i in range(
+                0,
+                len(kandidat),
+                UKURAN_BATCH,
+            )
+        )
+
+        seluruh_penilaian = {}
+
+        nama = None
+        alasan = None
+
+        jumlah_tidak_dinilai = 0
+
+        for nomor, batch in enumerate(kelompok,start=1,):
+            penilaian, hasil_gemini = nilai_batch(
+                batch=batch,
+                negara=negara,
+                genre=genre,
+                kata_kunci=kata_kunci,
+                kegiatan=kegiatan,
+                target_menit=target_menit,
+                api_key=api_key,
+                profil_riwayat=profil_riwayat,
+            )
+            seluruh_penilaian.update(penilaian)
+            if nomor == 1:
+                nama = hasil_gemini.get("nama_playlist")
+                alasan = hasil_gemini.get("alasan")
+
+        kandidat_lolos = []
+
+        for video_id, lagu_asli in data_asli.items():
+            penilaian = seluruh_penilaian.get(video_id)
+            if not penilaian:
+                jumlah_tidak_dinilai += 1
+                continue
+            skor = penilaian["skor"]
+
+            if skor < SKOR_MINIMUM:
+                continue
+            lagu = dict(lagu_asli)
+
+            lagu["skor_ai"] = skor
+            lagu["alasan_ai"] = penilaian["alasan"]
+
+            kandidat_lolos.append(lagu)
+
+        kandidat_lolos.sort(
+            key=lambda lagu: (
+                lagu.get("skor_ai", 0),
+                lagu.get("skor_relevansi", 0),
+            ),
+            reverse=True,
+        )
+
+        if not isinstance(nama, str) or not nama.strip():
+            nama = nama_playlist_default(
+                kegiatan
+            )
+
+        if not isinstance(alasan, str) or not alasan.strip():
+            alasan = (
+                "Playlist disusun berdasarkan kesesuaian "
+                "lagu dengan preferensi pengguna."
+            )
+
+        if not kandidat_lolos:
+
+            return [], None, None, (
+                "Gemini belum menemukan lagu yang cukup sesuai. "
+                "Coba ubah genre, kegiatan, atau kata kunci."
+            )
+
+        return (
+            kandidat_lolos,
+            nama[:80],
+            alasan[:300],
+            None,
+        )
+
+    except (
+        requests.exceptions.RequestException,
+        RuntimeError,
+        ValueError,
+        KeyError,
+        IndexError,
+        TypeError,
+    ) as exc:
+
+        return [], None, None, (
+            f"Penilaian Gemini gagal: {exc}"
+        )
